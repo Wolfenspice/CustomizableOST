@@ -1,5 +1,11 @@
 # Customizable OST
 
+<div align="center">
+
+![Project Logo](icon.png "Logo")
+
+</div>
+
 Customizable OST is a BepInEx mod for **Casualties Unknown** that allows replacement of the game's soundtrack with custom music. It can replace individual tracks, add multiple tracks to a music pool, and provide different music for each layer.
 
 The mod does not include music. Supply the audio files and arrange them in the configuration directory described below. Any music contexts without replacements continue to use the game's original track.
