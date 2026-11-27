@@ -15,6 +15,7 @@
 
 using BepInEx;
 using HarmonyLib;
+using System;
 using System.IO;
 
 namespace Wolfenspice.CustomizableOST {
@@ -29,6 +30,21 @@ namespace Wolfenspice.CustomizableOST {
 
         private readonly Harmony _harmony = new(ModGUID);
         public static Plugin? Instance { get; private set; } = null;
+
+        /// <summary>
+        /// Makes a template mod folder with all possible replacement directories.
+        /// </summary>
+        private static void MakeTemplateModDirectories(DirectoryInfo configRoot) {
+            string templateDirectory = Path.Combine(configRoot.FullName, "Template_Custom_Soundtrack_Mod");
+            string layerOverrides = Path.Combine(templateDirectory, "LayerOverrides");
+            foreach (MusicContext context in Enum.GetValues(typeof(MusicContext))) {
+                Directory.CreateDirectory(Path.Combine(templateDirectory, context.ToString()));
+                foreach (Layer layer in Enum.GetValues(typeof(Layer))) {
+                    Directory.CreateDirectory(Path.Combine(layerOverrides, layer.ToString(), context.ToString()));
+                }
+            }
+            Directory.CreateDirectory(Path.Combine(templateDirectory, "MainMenu"));
+        }
 
         /// <summary>
         /// Invoked when the plugin is initialized.
@@ -48,6 +64,7 @@ namespace Wolfenspice.CustomizableOST {
                 try {
                     var configRoot = new DirectoryInfo(Path.Combine(bepinexRoot.FullName, "config", ModName));
                     Directory.CreateDirectory(configRoot.FullName); // Ensure the config directory exists.
+                    MakeTemplateModDirectories(configRoot);
                     ReplacementManager.Initialize(configRoot);
                     _harmony.PatchAll();
                     CustomizableOST.Logger.LogInfo($"Plugin '{ModName}' is loaded!");

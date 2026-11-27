@@ -21,7 +21,7 @@ The mod does not include music. Supply the audio files and arrange them in the c
 
 Customizable OST supports only the full release of **Casualties Unknown**. Compatibility has only been verified with game version 1.0.2.
 
-Customizable OST requires BepInEx version 5.4.21 or later with BepInEx installed in BepInEx/plugins (in the full steam release folder).
+Customizable OST requires BepInEx version 5.4.21 or later with BepInEx installed in .../Casualties Unknown/BepInEx/plugins (in the full steam release folder).
 
 Customizable OST does not depend on CUCoreLib.
 
@@ -45,7 +45,7 @@ Casualties Unknown/
             └── CustomizableOST.dll
 ```
 
-On the first run, Customizable OST creates the necessary configuration directory.
+When loaded, Customizable OST creates the necessary configuration directory for custom tracks:
 
 ```text
 Casualties Unknown/BepInEx/config/CustomizableOST/
@@ -55,12 +55,12 @@ For now, a restart is required after adding or removing music files to rebuild t
 
 ## Defining a Soundtrack Replacement
 
-Create a named music source directory inside `config/CustomizableOST`. The name is only an identifier, so you can use the name of your music pack or mod.
+Create a named music source directory inside `config/CustomizableOST`. The name can be anything.
 
-The general layout is:
+The overall layout is:
 
 ```text
-BepInEx/config/CustomizableOST/<YourSourceName>/
+BepInEx/config/CustomizableOST/<MusicModSourceName>/
 ├── MainMenu/
 ├── <MusicContext>/
 └── LayerOverrides/
@@ -68,7 +68,7 @@ BepInEx/config/CustomizableOST/<YourSourceName>/
         └── <MusicContext>/
 ```
 
-Place audio files in the directory for the context they replace. Every file in a context directory becomes part of that context's replacement pool. Supported file extensions are `.ogg`, `.wav`, `.aif`, `.aiff`, `.acc`, `.mp3`, `.mpg`, and `.mpeg`. File names do not matter.
+Place audio files in the directory for the context they replace. Every file in a context directory is added to the context's replacement pool. Supported file extensions are `.ogg`, `.wav`, `.aif`, `.aiff`, `.acc`, `.mp3`, `.mpg`, and `.mpeg`. File names do not matter.
 
 For example:
 
@@ -97,8 +97,6 @@ config/CustomizableOST/MySoundtrack/
         └── Exhausted/
             └── cold_and_exhausted.wav
 ```
-
-In this example:
 
 - The main menu music is customized with `custom_main_menu.ogg` and `other_possible_menu_theme.mp3`. At the main menu, one of the potential tracks is selected randomly to play.
 - On any layer, the crawler combat music is customized with `spider_bite.ogg` and `arachnophobia.mp3`. Whenever entering combat with a crawler, one of the potential tracks is selected randomly to play.
@@ -138,19 +136,36 @@ Provide audio files in the following directories to customize the soundtrack for
 | `/ThornbackDefeat`   | The elder thornback is defeated.                    |
 | `/LevelUp`           | Leveling up.                                        |
 
+## Layer Overrides
+
+Layer-independent tracks are used for every layer by default. If a layer-specific directory contains at least one track for a context, that layer uses the layer-specific pool instead of the general pool for that context. This allows replacing tracks per layer.
+
+For example, adding files to `LayerOverrides/FrozenChasm/TraderMenu` makes that pool replace the general `TraderMenu` pool in Frozen Chasm without affecting the trader music in any other layer.
+
+Note that some replacement possibilities generally cannot be triggered in normal gameplay without mods or console commands. For example, overriding the thornback combat music in the `GravelLands` layer generally won't trigger because the thornback cannot appear in this layer without mods or console commands. However, should a mod allow the thornback to appear in this layer, the combat music replacement would trigger as anticipated.
+
+For these cases, it is generally better to make the replacement under the top level `<MusicContext>` directory for the mod instead of under a particular `LayerOverrides/<Layer>` directory.
+
 ## Layers
 
 Use these exact directory names for `<Layer>` under `LayerOverrides`:
 
-`Tutorial`, `GravelLands`, `DeeperGravelLands`, `DriedDesert`, `Wasteland`, `OvergrownDepths`, `FrozenChasm`, `FungalPools`, `CrystallineHollow`, `GeothermalVents`, `WhereWeMustReach`, and `CrimsonAscent`.
+| Directory           | Level                                                                                                                          |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+| `Tutorial`          | Tutorial levels. Tutorial levels have special treatment for audio and not all replacements may play as expected.               |
+| `GravelLands`       | The first layer.                                                                                                               |
+| `DeeperGravelLands` | The second layer.                                                                                                              |
+| `DriedDesert`       | The third layer.                                                                                                               |
+| `Wasteland`         | The fourth layer.                                                                                                              |
+| `OvergrownDepths`   | The fifth layer.                                                                                                               |
+| `FrozenChasm`       | The sixth layer.                                                                                                               |
+| `FungalPools`       | The seventh layer.                                                                                                             |
+| `CrystallineHollow` | The eighth layer.                                                                                                              |
+| `GeothermalVents`   | The ninth layer.                                                                                                               |
+| `WhereWeMustReach`  | The tenth layer.                                                                                                               |
+| `CrimsonAscent`     | The final layer and escape sequence. This is not yet supported, as the game treats the music for this layer differently.       |
 
-## Layer override behavior
-
-Layer-independent tracks are used for every layer by default. If a layer-specific directory contains at least one track for a context, that layer uses the layer-specific pool instead of the general pool for that context. This allows replacing only one layer without changing the others.
-
-For example, adding files to `LayerOverrides/FrozenChasm/Environment` makes that pool replace the general `Environment` pool in Frozen Chasm. It does not affect environment music in any other layer.
-
-## Multiple music sources
+## Multiple Music Mods
 
 Multiple music mod directories may coexist under `config/CustomizableOST`:
 
@@ -162,4 +177,15 @@ config/CustomizableOST/
     └── ...
 ```
 
-The tracks from both sources are merged into the corresponding pools. This allows separate music packs to contribute to the overall OST customization without modifying each other's files.
+The tracks from both sources are merged into the corresponding pools. This allows separate music packs to contribute to the overall OST customization.
+
+## Mod Compatibility
+
+Customizable OST has not yet been tested with mods that add custom layers. It should generally be compatible, but it currently will not support OST replacements for new layers.
+
+Customizable OST has not yet been tested with mods that fundamentally alter world generation such as those that stitch layers together without a loading screen. Track replacements may not occur or may be incorrect.
+
+## Future Features
+
+- Improve mod compatibility
+- Support ascent and escape music

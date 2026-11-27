@@ -43,6 +43,7 @@ namespace Wolfenspice.CustomizableOST {
             for (int layer = 0; layer < musicManager.biomeMusic.Count(); layer++) {
                 musicManager.biomeMusic[layer].songs = [.. biomeMusic[layer]];
             }
+            Logger.LogInfo($"Restored original game tracks.");
         }
     }
 }
