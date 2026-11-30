@@ -212,27 +212,23 @@ namespace Wolfenspice.CustomizableOST {
             if (!Enum.IsDefined(typeof(Layer), currentLayer)) {
                 Logger.LogWarning($"Unrecognized/unsupported biome layer value {biomeIndex}.");
                 layer = null;
-                musicManagerOriginals?.RestoreOriginals(musicManager);
                 return;
             }
-            // If the current layer has changed, update the selection and load the initial track replacements for the new layer.
-            if (layer == null || layer != currentLayer) {
-                Logger.LogInfo($"Loading replacements for '{currentLayer}' layer.");
-                musicManagerOriginals?.RestoreOriginals(musicManager);
-                layer = currentLayer;
-                // Upon loading a new layer selection, load the initial track replacements.
-                foreach (MusicContext context in Enum.GetValues(typeof(MusicContext))) {
-                    ReplacementClip? replacementClip = selection?.GetReplacement(layer.Value, context);
-                    if (replacementClip != null) {
-                        ReplaceClip(context, replacementClip);
-                    }
+            Logger.LogInfo($"Loading replacements for '{currentLayer}' layer.");
+            musicManagerOriginals?.RestoreOriginals(musicManager);
+            layer = currentLayer;
+            // Upon loading a new layer selection, load the initial track replacements.
+            foreach (MusicContext context in Enum.GetValues(typeof(MusicContext))) {
+                ReplacementClip? replacementClip = selection?.GetReplacement(layer.Value, context);
+                if (replacementClip != null) {
+                    ReplaceClip(context, replacementClip);
                 }
-                // Set the selection of biome music.
-                var environmentReplacements = selection?.Clips[currentLayer][MusicContext.Environment];
-                if (environmentReplacements != null && environmentReplacements.Any()) {
-                    Logger.LogInfo($"Replacing environment music for '{currentLayer}' layer.");
-                    musicManager.biomeMusic[biomeIndex].songs = [.. environmentReplacements.Select(replacement => replacement.Clip)];
-                }
+            }
+            // Set the selection of biome music.
+            var environmentReplacements = selection?.Clips[currentLayer][MusicContext.Environment];
+            if (environmentReplacements != null && environmentReplacements.Any()) {
+                Logger.LogInfo($"Replacing environment music for '{currentLayer}' layer.");
+                musicManager.biomeMusic[biomeIndex].songs = [.. environmentReplacements.Select(replacement => replacement.Clip)];
             }
         }
     }
