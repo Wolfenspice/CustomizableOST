@@ -87,7 +87,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="source">The <see cref="AudioSource"/> on which Play() was invoked.</param>
         /// <param name="currentTime">The current game time in seconds.</param>
         public static void OnPlay(AudioSource source, double currentTime) {
-            if (source.clip != null) {
+            if (source != null && source.clip != null && source.clip.name != null) {
                 ReplacementClip? clip = selection?.TryGetClip(source.clip.name);
                 if (clip != null && layer != null) {
                     Logger.LogDebug($"Playing audio clip: {clip.ResolvedPath}");
@@ -135,7 +135,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="source">The <see cref="AudioSource"/> on which Pause() was invoked.</param>
         /// <param name="currentTime">The current game time in seconds.</param>
         public static void OnPause(AudioSource source, double currentTime) {
-            if (source.clip != null) {
+            if (source != null && source.clip != null && source.clip.name != null) {
                 ReplacementClip? clip = selection?.TryGetClip(source.clip.name);
                 if (clip != null) {
                     Logger.LogDebug($"Pausing audio clip: {clip.ResolvedPath}");
@@ -150,7 +150,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="source">The <see cref="AudioSource"/> on which Stop() was invoked.</param>
         /// <param name="currentTime">The current game time in seconds.</param>
         public static void OnStop(AudioSource source, double currentTime) {
-            if (source.clip != null) {
+            if (source != null && source.clip != null && source.clip.name != null) {
                 ReplacementClip? clip = selection?.TryGetClip(source.clip.name);
                 if (clip != null) {
                     Logger.LogDebug($"Stopping audio clip: {clip.ResolvedPath}");

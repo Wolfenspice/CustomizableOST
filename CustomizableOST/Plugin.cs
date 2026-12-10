@@ -26,7 +26,7 @@ namespace Wolfenspice.CustomizableOST {
     public class Plugin : BaseUnityPlugin {
         public const string ModGUID = "com.Wolfenspice.CustomizableOST";
         public const string ModName = "CustomizableOST";
-        public const string ModVersion = "1.0.0";
+        public const string ModVersion = "1.0.1";
 
         private readonly Harmony _harmony = new(ModGUID);
         public static Plugin? Instance { get; private set; } = null;
@@ -53,25 +53,16 @@ namespace Wolfenspice.CustomizableOST {
             CustomizableOST.Logger.Initialize(base.Logger);
             Instance = this;
             CustomizableOST.Logger.LogInfo($"{ModName} is discovering OST replacements.");
-            var bepinexRoot = new DirectoryInfo(Path.GetDirectoryName(Info.Location)).Parent.Parent;
-            if (bepinexRoot.Name.ToLower() != "bepinex") {
-                CustomizableOST.Logger.LogError(
-                    $"Unexpected BepInEx root directory: {bepinexRoot.FullName}. CustomizableOST must be " +
-                    "installed as 'Casualties Unknown/BepInEx/plugins/CustomizableOST/CustomizableOST.dll'."
-                );
+            try {
+                var configRoot = new DirectoryInfo(Path.Combine(Paths.ConfigPath, ModName));
+                Directory.CreateDirectory(configRoot.FullName); // Ensure the config directory exists.
+                MakeTemplateModDirectories(configRoot);
+                ReplacementManager.Initialize(configRoot);
+                _harmony.PatchAll();
+                CustomizableOST.Logger.LogInfo($"Plugin '{ModName}' is loaded!");
             }
-            else {
-                try {
-                    var configRoot = new DirectoryInfo(Path.Combine(bepinexRoot.FullName, "config", ModName));
-                    Directory.CreateDirectory(configRoot.FullName); // Ensure the config directory exists.
-                    MakeTemplateModDirectories(configRoot);
-                    ReplacementManager.Initialize(configRoot);
-                    _harmony.PatchAll();
-                    CustomizableOST.Logger.LogInfo($"Plugin '{ModName}' is loaded!");
-                }
-                catch (System.Exception ex) {
-                    CustomizableOST.Logger.LogError($"Failed to initialize {ModName}: {ex.Message}\n{ex.StackTrace}");
-                }
+            catch (System.Exception ex) {
+                CustomizableOST.Logger.LogError($"Failed to initialize {ModName}: {ex.Message}\n{ex.StackTrace}");
             }
         }
     }
