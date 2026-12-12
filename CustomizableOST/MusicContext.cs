@@ -57,8 +57,7 @@ namespace Wolfenspice.CustomizableOST {
         Despair = 6, //"despair" clip.
 
         /// <summary>
-        /// TODO: Not sure what this one is yet. There are so many magic numbers in
-        /// the game code that it might as well be Hogwarts.
+        /// Played for a generic hostile encounter in different scenarios.
         /// </summary>
         HostileEncounter = 7, //"HostileEncounter" clip.
 
@@ -146,5 +145,56 @@ namespace Wolfenspice.CustomizableOST {
         /// Played when leveling up.
         /// </summary>
         LevelUp = -6, // No entry in the droneSources array. Played directly by asset name. "levelup" clip.
+    }
+
+    /// <summary>
+    /// Enumeration representing the different possible tracks for the Crimson Ascent, which is
+    /// treated differently in the base game. Enumerations are valued by the index in the "songs"
+    /// array for <see cref="MusicManager.biomeSources"/>[10].
+    /// </summary>
+    internal enum AscentContext {
+        /// <summary>
+        /// Played while climbing the crimson ascent layer. Fades into <see cref="Ascent2"/>
+        /// as the player ascends.
+        /// </summary>
+        Ascent1 = 0, // Managed by biomeSources[10] on the MusicManager. "Ascent1" clip.
+
+        /// <summary>
+        /// Played while climbing the crimson ascent layer. Fades from <see cref="Ascent1"/> and
+        /// fades into <see cref="Ascent3"/> as the player ascends.
+        /// </summary>
+        Ascent2, // Managed by biomeSources[10] on the MusicManager. "Ascent2" clip.
+
+        /// <summary>
+        /// Played while climbing the crimson ascent layer. Fades from <see cref="Ascent2"/> and
+        /// fades into <see cref="Ascent4"/> as the player ascends.
+        /// as the player ascends.
+        /// </summary>
+        Ascent3, // Managed by biomeSources[10] on the MusicManager. "Ascent3" clip.
+
+        /// <summary>
+        /// Played while climbing the crimson ascent layer. Fades from <see cref="Ascent3"/>
+        /// as the player ascends.
+        /// </summary>
+        Ascent4, // Managed by biomeSources[10] on the MusicManager. "Ascent4" clip.
+    }
+
+    /// <summary>
+    /// Enumeration representing the different possible tracks for the Escape sequence, which is
+    /// treated differently in the base game. Enumerations are valued by the index in the "songs"
+    /// array for <see cref="MusicManager.biomeSources"/>[11].
+    /// </summary>
+    internal enum EscapeContext {
+        /// <summary>
+        /// Played during the escape sequence. Fades into the <see cref="EscapeCombat"/> track
+        /// if entering combat.
+        /// </summary>
+        Escape = 1, // Managed by biomeSources[11] on the MusicManager. "escapenew1" clip.
+
+        /// <summary>
+        /// Played during the escape sequence. Fades from the <see cref="Escape"/> track when
+        /// entering combat.
+        /// </summary>
+        EscapeCombat = 2, // Managed by biomeSources[11] on the MusicManager. "escapenew2" clip.
     }
 }

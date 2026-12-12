@@ -26,7 +26,7 @@ namespace Wolfenspice.CustomizableOST {
     public class Plugin : BaseUnityPlugin {
         public const string ModGUID = "com.Wolfenspice.CustomizableOST";
         public const string ModName = "CustomizableOST";
-        public const string ModVersion = "1.0.1";
+        public const string ModVersion = "1.1.0";
 
         private readonly Harmony _harmony = new(ModGUID);
         public static Plugin? Instance { get; private set; } = null;
@@ -42,6 +42,12 @@ namespace Wolfenspice.CustomizableOST {
                 foreach (Layer layer in Enum.GetValues(typeof(Layer))) {
                     Directory.CreateDirectory(Path.Combine(layerOverrides, layer.ToString(), context.ToString()));
                 }
+            }
+            foreach (AscentContext context in Enum.GetValues(typeof(AscentContext))) {
+                Directory.CreateDirectory(Path.Combine(templateDirectory, context.ToString()));
+            }
+            foreach (EscapeContext context in Enum.GetValues(typeof(EscapeContext))) {
+                Directory.CreateDirectory(Path.Combine(templateDirectory, context.ToString()));
             }
             Directory.CreateDirectory(Path.Combine(templateDirectory, "MainMenu"));
         }

@@ -46,7 +46,7 @@ namespace Wolfenspice.CustomizableOST {
         };
 
         /// <summary>
-        /// The directory of .../Casualties Unknown/BepInEx/config/CustomizableOST.
+        /// The CustomizableOST directory under the BepInEx configuration directory.
         /// </summary>
         private static DirectoryInfo? configRoot = null;
 
@@ -61,10 +61,20 @@ namespace Wolfenspice.CustomizableOST {
         private static MusicManager? musicManager = null;
 
         /// <summary>
+        /// The biome index of the Crimson Ascent layer.
+        /// </summary>
+        private const int ascentLayerIndex = 10;
+
+        /// <summary>
+        /// The biome index of the Escape sequence.
+        /// </summary>
+        private const int escapeLayerIndex = 11;
+
+        /// <summary>
         /// Replaces a clip on the <see cref="MusicManager"/> for the given <see cref="MusicContext"/>.
         /// </summary>
         /// <param name="context">The <see cref="MusicContext"/> describing the music context for the replacement.</param>
-        private static void ReplaceClip(MusicContext context, ReplacementClip replacementClip) {
+        private static void ReplaceClip(MusicContext context, ReplacementClip<MusicContext> replacementClip) {
             if (musicManager != null && selection != null && layer != null && replacementClip != null && replacementClip.Clip != null) {
                 int droneSourceIndex = (int)context;
                 Logger.LogInfo($"Replacing clip for {context} with {replacementClip.Clip.name} (drone source {droneSourceIndex}).");
@@ -88,7 +98,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="currentTime">The current game time in seconds.</param>
         public static void OnPlay(AudioSource source, double currentTime) {
             if (source != null && source.clip != null && source.clip.name != null) {
-                ReplacementClip? clip = selection?.TryGetClip(source.clip.name);
+                ReplacementClip<MusicContext>? clip = selection?.TryGetClip(source.clip.name);
                 if (clip != null && layer != null) {
                     Logger.LogDebug($"Playing audio clip: {clip.ResolvedPath}");
                     clip.LastPlayedTime = currentTime;
@@ -101,7 +111,7 @@ namespace Wolfenspice.CustomizableOST {
                         clip.LastStoppedTime = currentTime;
                     }
                     // Whenever a clip is played, determine if it should be replaced by a different clip from the same context.
-                    ReplacementClip? replacementClip = selection?.GetReplacement(layer.Value, clip.Context, currentTime);
+                    ReplacementClip<MusicContext>? replacementClip = selection?.GetReplacement(layer.Value, clip.Context, currentTime);
                     if (replacementClip != null) {
                         ReplaceClip(clip.Context, replacementClip);
                     }
@@ -122,7 +132,7 @@ namespace Wolfenspice.CustomizableOST {
                 .Select(clipNameAndContext => (MusicContext?)clipNameAndContext.Value)
                 .FirstOrDefault();
             if (context.HasValue && selection != null && layer.HasValue) {
-                ReplacementClip? replacementClip = selection.GetReplacement(layer.Value, context.Value, currentTime);
+                ReplacementClip<MusicContext>? replacementClip = selection.GetReplacement(layer.Value, context.Value, currentTime);
                 if (replacementClip != null && replacementClip.Clip != null) {
                     clip = replacementClip.Clip;
                 }
@@ -136,7 +146,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="currentTime">The current game time in seconds.</param>
         public static void OnPause(AudioSource source, double currentTime) {
             if (source != null && source.clip != null && source.clip.name != null) {
-                ReplacementClip? clip = selection?.TryGetClip(source.clip.name);
+                ReplacementClip<MusicContext>? clip = selection?.TryGetClip(source.clip.name);
                 if (clip != null) {
                     Logger.LogDebug($"Pausing audio clip: {clip.ResolvedPath}");
                     clip.LastPausedTime = currentTime;
@@ -151,7 +161,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="currentTime">The current game time in seconds.</param>
         public static void OnStop(AudioSource source, double currentTime) {
             if (source != null && source.clip != null && source.clip.name != null) {
-                ReplacementClip? clip = selection?.TryGetClip(source.clip.name);
+                ReplacementClip<MusicContext>? clip = selection?.TryGetClip(source.clip.name);
                 if (clip != null) {
                     Logger.LogDebug($"Stopping audio clip: {clip.ResolvedPath}");
                     clip.LastStoppedTime = currentTime;
@@ -177,6 +187,10 @@ namespace Wolfenspice.CustomizableOST {
             musicManagerOriginals = new MusicManagerOriginals(musicManager);
         }
 
+        /// <summary>
+        /// Replaces the main menu music.
+        /// </summary>
+        /// <param name="__instance">The <see cref="PreRunScript"/> instance that manages the main menu music.</param>
         public static void ReplaceMainMenu(PreRunScript __instance) {
             if (selection != null && selection.MainMenuSelection.Any()) {
                 menuOriginals = [.. __instance.menuSongs];
@@ -184,10 +198,59 @@ namespace Wolfenspice.CustomizableOST {
             }
         }
 
+        /// <summary>
+        /// Replaces the original main menu music.
+        /// </summary>
+        /// <param name="__instance">The <see cref="PreRunScript"/> instance that manages the main menu music.</param>
         public static void RestoreMainMenu(PreRunScript __instance) {
             if (menuOriginals != null) {
                 __instance.menuSongs = [.. menuOriginals];
                 menuOriginals = null;
+            }
+        }
+
+        /// <summary>
+        /// Sets the layer selection for layers that are not the Crimson Ascent or the Escape sequence.
+        /// </summary>
+        /// <param name="currentLayer">Layer to set.</param>
+        private static void SetStandardEnvironmentMusic(Layer currentLayer) {
+            if (musicManager == null) {
+                return;
+            }
+            var environmentReplacements = selection?.Clips[currentLayer][MusicContext.Environment];
+            if (environmentReplacements != null && environmentReplacements.Any()) {
+                Logger.LogInfo($"Replacing environment music for '{currentLayer}' layer.");
+                musicManager.biomeMusic[(int)currentLayer].songs = [.. environmentReplacements.Select(replacement => replacement.Clip)];
+            }
+        }
+
+        /// <summary>
+        /// Sets the biome music for the Crimson Ascent layer.
+        /// </summary>
+        private static void SetAscentEnvironmentMusic() {
+            if (musicManager == null) {
+                return;
+            }
+            foreach (AscentContext context in Enum.GetValues(typeof(AscentContext))) {
+                var clips = selection?.AscentClips[context];
+                if (clips != null && clips.Any()) {
+                    musicManager.biomeMusic[ascentLayerIndex].songs[(int)context] = clips[0].Clip;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Sets the biome music for the lab escape sequence.
+        /// </summary>
+        private static void SetEscapeEnvironmentMusic() {
+            if (musicManager == null) {
+                return;
+            }
+            foreach (EscapeContext context in Enum.GetValues(typeof(EscapeContext))) {
+                var clips = selection?.EscapeClips[context];
+                if (clips != null && clips.Any()) {
+                    musicManager.biomeMusic[escapeLayerIndex].songs[(int)context] = clips[0].Clip;
+                }
             }
         }
 
@@ -204,6 +267,9 @@ namespace Wolfenspice.CustomizableOST {
                 return;
             }
             int biomeIndex = WorldGeneration.world.biomeDepth;
+            if (musicManager == null) {
+                return;
+            }
             Layer currentLayer = (Layer)biomeIndex;
             if (WorldGeneration.world.biomeOverride == WorldGeneration.OverrideSceneType.Tutorial) {
                 currentLayer = Layer.Tutorial;
@@ -219,16 +285,20 @@ namespace Wolfenspice.CustomizableOST {
             layer = currentLayer;
             // Upon loading a new layer selection, load the initial track replacements.
             foreach (MusicContext context in Enum.GetValues(typeof(MusicContext))) {
-                ReplacementClip? replacementClip = selection?.GetReplacement(layer.Value, context);
+                ReplacementClip<MusicContext>? replacementClip = selection?.GetReplacement(layer.Value, context);
                 if (replacementClip != null) {
                     ReplaceClip(context, replacementClip);
                 }
             }
             // Set the selection of biome music.
-            var environmentReplacements = selection?.Clips[currentLayer][MusicContext.Environment];
-            if (environmentReplacements != null && environmentReplacements.Any()) {
-                Logger.LogInfo($"Replacing environment music for '{currentLayer}' layer.");
-                musicManager.biomeMusic[biomeIndex].songs = [.. environmentReplacements.Select(replacement => replacement.Clip)];
+            if (biomeIndex == ascentLayerIndex) {
+                SetAscentEnvironmentMusic();
+            }
+            else if (biomeIndex == escapeLayerIndex) {
+                SetEscapeEnvironmentMusic();
+            }
+            else {
+                SetStandardEnvironmentMusic(currentLayer);
             }
         }
     }

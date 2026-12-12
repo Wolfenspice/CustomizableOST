@@ -13,13 +13,14 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System;
 using UnityEngine;
 
 namespace Wolfenspice.CustomizableOST {
     /// <summary>
     /// Tracks attributes of a replacement clip.
     /// </summary>
-    internal class ReplacementClip {
+    internal class ReplacementClip<T> where T : Enum {
         /// <summary>
         /// The root mod directory.
         /// </summary>
@@ -61,9 +62,9 @@ namespace Wolfenspice.CustomizableOST {
         }
 
         /// <summary>
-        /// The <see cref="MusicContext"/> associated with the clip.
+        /// The context associated with the clip.
         /// </summary>
-        public readonly MusicContext Context;
+        public readonly T Context;
 
         /// <summary>
         /// Time interval within which a track for a particular context will be
@@ -91,12 +92,12 @@ namespace Wolfenspice.CustomizableOST {
         /// </summary>
         /// <param name="configRoot">The directory of .../Casualties Unknown/BepInEx/config/CustomizableOST.</param>
         /// <param name="fullPath">The full file path of the loaded clip.</param>
-        /// <param name="context">The <see cref="MusicContext"/> associated with the clip.</param>
+        /// <param name="context">The context associated with the clip.</param>
         /// <param name="repeatInterval">
         /// Time interval within which a track for a particular context will be
         /// repeated instead of selecting a new track.
         /// </param>
-        public ReplacementClip(string configRoot, string fullPath, MusicContext context, double repeatInterval) {
+        public ReplacementClip(string configRoot, string fullPath, T context, double repeatInterval) {
             ConfigRoot = configRoot;
             FullPath = fullPath;
             int index = FullPath.IndexOf(ConfigRoot);

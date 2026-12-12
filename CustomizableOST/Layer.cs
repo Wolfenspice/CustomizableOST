@@ -76,8 +76,15 @@ namespace Wolfenspice.CustomizableOST {
         WhereWeMustReach = 9,
 
         /// <summary>
-        /// Crimson Ascent, which is the eleventh (ending) layer.
+        /// The Crimson Ascent layer, which is the eleventh layer.
+        /// Note that the environment music for this layer is treated specially.
         /// </summary>
         CrimsonAscent = 10,
+
+        /// <summary>
+        /// The lab escape sequence.
+        /// Note that the environment music for this layer is treated specially.
+        /// </summary>
+        LabEscape = 11,
     }
 }

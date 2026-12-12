@@ -30,14 +30,26 @@ namespace Wolfenspice.CustomizableOST {
         /// <summary>
         /// Tracks the last played song to prevent back-to-back repeats.
         /// </summary>
-        private readonly DefaultDictionary<Layer, DefaultDictionary<MusicContext, ReplacementClip?>> lastPlayedClips = new(
-            () => new DefaultDictionary<MusicContext, ReplacementClip?>(() => null)
+#pragma warning disable IDE0028 // Collection initialization cannot be simplified here. The factory function is a required parameter.
+        private readonly DefaultDictionary<Layer, DefaultDictionary<MusicContext, ReplacementClip<MusicContext>?>> lastPlayedClips = new(
+            () => new(() => null)
         );
+#pragma warning restore
 
         /// <summary>
         /// Maintains available replacement clips for each music context.
         /// </summary>
-        private readonly DefaultDictionary<Layer, DefaultDictionary<MusicContext, List<ReplacementClip>>> clips = [];
+        private readonly DefaultDictionary<Layer, DefaultDictionary<MusicContext, List<ReplacementClip<MusicContext>>>> clips = [];
+
+        /// <summary>
+        /// Maintains available replacement clips for the Crimson Ascent.
+        /// </summary>
+        private readonly DefaultDictionary<AscentContext, List<ReplacementClip<AscentContext>>> ascentClips = [];
+
+        /// <summary>
+        /// Maintains available replacement clips for the Escape sequence.
+        /// </summary>
+        private readonly DefaultDictionary<EscapeContext, List<ReplacementClip<EscapeContext>>> escapeClips = [];
 
         /// <summary>
         /// The available replacement clips for the main menu music.
@@ -47,17 +59,27 @@ namespace Wolfenspice.CustomizableOST {
         /// <summary>
         /// Maintains available replacement clips as a map for more efficient lookup during audio event callbacks.
         /// </summary>
-        private readonly Dictionary<string, ReplacementClip> clipsSet;
+        private readonly Dictionary<string, ReplacementClip<MusicContext>> clipsSet;
+
+        /// <summary>
+        /// The available replacement clips for each layer and context.
+        /// </summary>
+        public IReadOnlyDictionary<Layer, IReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip<MusicContext>>>> Clips { get; }
+
+        /// <summary>
+        /// The available Crimson Ascent replacement clips.
+        /// </summary>
+        public IReadOnlyDictionary<AscentContext, IReadOnlyList<ReplacementClip<AscentContext>>> AscentClips { get; }
+
+        /// <summary>
+        /// The available Escape sequence replacement clips.
+        /// </summary>
+        public IReadOnlyDictionary<EscapeContext, IReadOnlyList<ReplacementClip<EscapeContext>>> EscapeClips { get; }
 
         /// <summary>
         /// The available replacement clips for the main menu music.
         /// </summary>
         public IReadOnlyList<AudioClip> MainMenuSelection => mainMenu;
-
-        /// <summary>
-        /// The available replacement clips for each layer and context.
-        /// </summary>
-        public IReadOnlyDictionary<Layer, IReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip>>> Clips { get; }
 
         /// <summary>
         /// Defines the time intervals within which a track for a particular context will be repeated instead of selecting
@@ -92,7 +114,7 @@ namespace Wolfenspice.CustomizableOST {
         /// Logs track discoveries to indicate which tracks were loaded from various sources.
         /// </summary>
         /// <param name="tracks">Tracks to log.</param>
-        private static void LogTrackDiscoveries(IEnumerable<ReplacementClip> tracks) {
+        private static void LogTrackDiscoveries<T>(IEnumerable<ReplacementClip<T>> tracks) where T : Enum {
             foreach (var track in tracks) {
                 Logger.LogInfo(track.ResolvedPath);
             }
@@ -116,21 +138,34 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="context">The context associated with the tracks to load.</param>
         /// <param name="repeatInterval">The repeat interval associated with the context.</param>
         /// <returns></returns>
-        private static IEnumerable<ReplacementClip> GetTracks(
+        private static IEnumerable<ReplacementClip<T>> GetTracks<T>(
             DirectoryInfo configRoot,
             DirectoryInfo directory,
-            MusicContext context,
+            T context,
             double repeatInterval
-        ) {
-            var tracks = Enumerable.Empty<ReplacementClip>();
+        ) where T : Enum {
+            var tracks = Enumerable.Empty<ReplacementClip<T>>();
             if (directory.Exists) {
                 tracks = directory
                 .GetFiles()
                 .WhereSupported()
-                .Select(file => new ReplacementClip(configRoot.FullName, file.FullName, context, repeatInterval));
+                .Select(file => new ReplacementClip<T>(configRoot.FullName, file.FullName, context, repeatInterval));
                 LogTrackDiscoveries(tracks);
             }
             return tracks;
+        }
+
+        private void LoadMainMenuTracks(DirectoryInfo configRoot, string musicMod) {
+            var mainMenuDirectory = new DirectoryInfo(Path.Combine(musicMod, "MainMenu"));
+            if (mainMenuDirectory.Exists) {
+                var mainMenuTracks = mainMenuDirectory
+                    .GetFiles()
+                    .WhereSupported()
+                    .Select(file => ClipLoader.LoadClip(file.FullName, file.FullName.Remove(0, configRoot.FullName.Length + 1)))
+                    .OfType<AudioClip>();
+                mainMenu.AddRange(mainMenuTracks);
+                LogTrackDiscoveries(mainMenuTracks);
+            }
         }
 
         /// <summary>
@@ -156,16 +191,15 @@ namespace Wolfenspice.CustomizableOST {
                         clips[layer][context].AddRange(layerTracks);
                     }
                 }
-                var mainMenuDirectory = new DirectoryInfo(Path.Combine(musicMod, "MainMenu"));
-                if (mainMenuDirectory.Exists) {
-                    var mainMenuTracks = mainMenuDirectory
-                        .GetFiles()
-                        .WhereSupported()
-                        .Select(file => ClipLoader.LoadClip(file.FullName, file.FullName.Remove(0, configRoot.FullName.Length + 1)))
-                        .OfType<AudioClip>();
-                    mainMenu.AddRange(mainMenuTracks);
-                    LogTrackDiscoveries(mainMenuTracks);
+                foreach (AscentContext context in Enum.GetValues(typeof(AscentContext))) {
+                    var contextDir = new DirectoryInfo(Path.Combine(musicMod, context.ToString()));
+                    ascentClips[context].AddRange(GetTracks(configRoot, contextDir, context, 0.0f));
                 }
+                foreach (EscapeContext context in Enum.GetValues(typeof(EscapeContext))) {
+                    var contextDir = new DirectoryInfo(Path.Combine(musicMod, context.ToString()));
+                    escapeClips[context].AddRange(GetTracks(configRoot, contextDir, context, 0.0f));
+                }
+                LoadMainMenuTracks(configRoot, musicMod);
             }
             clipsSet = clips.Values
                 .SelectMany(keyValuePairs => keyValuePairs) //{Context : List<ReplacementClip>}
@@ -173,15 +207,29 @@ namespace Wolfenspice.CustomizableOST {
                 .GroupBy(x => x.ResolvedPath)
                 .ToDictionary(group => group.Key, group => group.First()); //{ClipName (i.e. short path) : ReplacementClip}
 
-            Clips = new ReadOnlyDictionary<Layer, IReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip>>>(
+            Clips = new ReadOnlyDictionary<Layer, IReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip<MusicContext>>>>(
                 clips.ToDictionary(
                     layer => layer.Key,
-                    layer => (IReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip>>)new ReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip>>(
+                    layer => (IReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip<MusicContext>>>)new ReadOnlyDictionary<MusicContext, IReadOnlyList<ReplacementClip<MusicContext>>>(
                         layer.Value.ToDictionary(
                             context => context.Key,
-                            context => (IReadOnlyList<ReplacementClip>)context.Value.AsReadOnly()
+                            context => (IReadOnlyList<ReplacementClip<MusicContext>>)context.Value.AsReadOnly()
                         )
                     )
+                )
+            );
+
+            AscentClips = new ReadOnlyDictionary<AscentContext, IReadOnlyList<ReplacementClip<AscentContext>>>(
+                ascentClips.ToDictionary(
+                    context => context.Key,
+                    context => (IReadOnlyList<ReplacementClip<AscentContext>>)context.Value.AsReadOnly()
+                )
+            );
+
+            EscapeClips = new ReadOnlyDictionary<EscapeContext, IReadOnlyList<ReplacementClip<EscapeContext>>>(
+                escapeClips.ToDictionary(
+                    context => context.Key,
+                    context => (IReadOnlyList<ReplacementClip<EscapeContext>>)context.Value.AsReadOnly()
                 )
             );
         }
@@ -192,7 +240,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <param name="context">The context of the next track.</param>
         /// <param name="allowRepeats">True if repeats should be allowed in the random selection, false if repeats are not allowed.</param>
         /// <returns>The next track to play, or null if no replacements are available.</returns>
-        public ReplacementClip? GetReplacement(Layer layer, MusicContext context, double? currentTime = null, bool allowRepeats = false) {
+        public ReplacementClip<MusicContext>? GetReplacement(Layer layer, MusicContext context, double? currentTime = null, bool allowRepeats = false) {
             var contextClips = clips[layer][context];
             var lastClip = lastPlayedClips[layer][context];
             if (contextClips != null && contextClips.Count > 0) {
@@ -206,7 +254,7 @@ namespace Wolfenspice.CustomizableOST {
                         return lastClip;
                     }
                 }
-                ReplacementClip? clip;
+                ReplacementClip<MusicContext>? clip;
                 do {
                     clip = contextClips.PickRandom();
                 }
@@ -224,7 +272,7 @@ namespace Wolfenspice.CustomizableOST {
         /// </summary>
         /// <param name="clipName">The name of the clip for which to find the associated <see cref="ReplacementClip"/>.</param>
         /// <returns>The located <see cref="ReplacementClip"/> or null if not found.</returns>
-        public ReplacementClip? TryGetClip(string clipName) =>
-            clipsSet.TryGetValue(clipName, out ReplacementClip value) ? value : null;
+        public ReplacementClip<MusicContext>? TryGetClip(string clipName) =>
+            clipsSet.TryGetValue(clipName, out ReplacementClip<MusicContext> value) ? value : null;
     }
 }

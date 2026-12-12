@@ -32,7 +32,6 @@ namespace Wolfenspice.CustomizableOST {
             /// <param name="__instance">The MusicManager instance.</param>
             [HarmonyPostfix]
             private static void Postfix(MusicManager __instance) {
-                Logger.LogInfo($"Music manager start called. Current layer is {WorldGeneration.world.biomeDepth}.");
                 ReplacementManager.SetMusicManagerInstance(__instance);
                 ReplacementManager.SetLayerSelection();
             }
