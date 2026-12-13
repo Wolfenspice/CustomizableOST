@@ -87,7 +87,7 @@ namespace Wolfenspice.CustomizableOST {
         /// </summary>
         private static readonly DefaultDictionary<MusicContext, double> RepeatIntervals = new(){
             {MusicContext.Pain, 30.0},
-            {MusicContext.LastStand, 60.0},
+            {MusicContext.CriticalCondition, 60.0},
             {MusicContext.OutOfBreath, 30.0},
             {MusicContext.Exhausted, 60.0},
             {MusicContext.Radiation, 60.0},
@@ -108,6 +108,7 @@ namespace Wolfenspice.CustomizableOST {
             {MusicContext.LaserDroneCombat, 60.0},
             {MusicContext.Dying, 60.0},
             {MusicContext.Dead, 10.0},
+            {MusicContext.LastStand, 60.0},
         };
 
         /// <summary>

@@ -110,7 +110,7 @@ Provide audio files in the following directories to customize the soundtrack for
 | Directory            | Played When                                         |
 | -------------------- | --------------------------------------------------- |
 | `/Pain`              | Pain is high.                                       |
-| `/LastStand`         | The player is in critical condition.                |
+| `/CriticalCondition` | The player is in critical condition.                |
 | `/OutOfBreath`       | Stamina is drained.                                 |
 | `/Exhausted`         | Energy is critically low.                           |
 | `/Radiation`         | Being irradiated.                                   |
@@ -135,6 +135,7 @@ Provide audio files in the following directories to customize the soundtrack for
 | `/Dead`              | Dead.                                               |
 | `/ThornbackDefeat`   | The elder thornback is defeated.                    |
 | `/LevelUp`           | Leveling up.                                        |
+| `/LastStand`         | Last stand activates.                               |
 
 ## Layer Overrides
 

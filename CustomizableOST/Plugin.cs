@@ -26,7 +26,7 @@ namespace Wolfenspice.CustomizableOST {
     public class Plugin : BaseUnityPlugin {
         public const string ModGUID = "com.Wolfenspice.CustomizableOST";
         public const string ModName = "CustomizableOST";
-        public const string ModVersion = "1.1.0";
+        public const string ModVersion = "2.0.0";
 
         private readonly Harmony _harmony = new(ModGUID);
         public static Plugin? Instance { get; private set; } = null;

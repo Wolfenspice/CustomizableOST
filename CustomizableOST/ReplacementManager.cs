@@ -42,7 +42,8 @@ namespace Wolfenspice.CustomizableOST {
 
         private static readonly Dictionary<string, MusicContext> oneShots = new(){
             { "thornbackDefeat", MusicContext.ThornbackDefeat },
-            { "levelup", MusicContext.LevelUp }
+            { "levelup", MusicContext.LevelUp },
+            { "laststanddrone", MusicContext.LastStand },
         };
 
         /// <summary>

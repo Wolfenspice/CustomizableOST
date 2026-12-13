@@ -29,7 +29,7 @@ namespace Wolfenspice.CustomizableOST {
         /// <summary>
         /// Played while the player is in critical condition.
         /// </summary>
-        LastStand = 1, //"isthistheend" clip.
+        CriticalCondition = 1, //"isthistheend" clip.
 
         /// <summary>
         /// Played when stamina is drained.
@@ -145,6 +145,11 @@ namespace Wolfenspice.CustomizableOST {
         /// Played when leveling up.
         /// </summary>
         LevelUp = -6, // No entry in the droneSources array. Played directly by asset name. "levelup" clip.
+
+        /// <summary>
+        /// Played when last stand activates.
+        /// </summary>
+        LastStand = -7,
     }
 
     /// <summary>
